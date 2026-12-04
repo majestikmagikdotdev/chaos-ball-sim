@@ -7,7 +7,7 @@ as a math and physics experiment. Runs entirely in the browser via
 
 ## How it works
 
-- **Physics core** (`powerball_sim.py`) — pure Python + NumPy:
+- **Physics core** (`chaos_sim.py`) — pure Python + NumPy:
   - Multi-frequency sinusoidal turbulence field
   - Rotating gravity vector
   - Elastic ball-ball and ball-wall collisions
