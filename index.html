@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ Chaos Ball Draw Simulator | Majestik Magik</title>
+
+  <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css" />
+  <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d1a;
+      color: #e0e0e0;
+      font-family: Sans-serif, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      color: #00ced1;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+
+    #loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 80px;
+      color: #00ced1;
+      font-size: 1rem;
+    }
+
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid #1a1a3a;
+      border-top-color: #00ced1;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #app {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #controls label { font-size: 0.85rem; color: #aaa; }
+
+    #seed-input {
+      background: #1a1a2e;
+      border: 1px solid #333;
+      color: #e0e0e0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 5px 10px;
+      border-radius: 4px;
+      width: 200px;
+    }
+
+    button {
+      background: #1a1a2e;
+      border: 1px solid #00ced1;
+      color: #00ced1;
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 6px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button:hover:not(:disabled) { background: #0a2a2a; }
+    button:disabled { opacity: 0.35; cursor: default; }
+
+    #info-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #info-modal.open { display: flex; }
+
+    #info-box {
+      background: #0d0d1a;
+      border: 1px solid #00ced1;
+      border-radius: 8px;
+      padding: 28px 32px;
+      max-width: 480px;
+      width: 90%;
+      position: relative;
+      line-height: 1.7;
+      font-size: 0.85rem;
+      color: #ccc;
+    }
+
+    #info-box h2 { color: #00ced1; font-size: 1rem; margin-bottom: 12px; letter-spacing: 1px; }
+    #info-box ul { padding-left: 18px; margin: 8px 0; }
+    #info-box li { margin-bottom: 6px; }
+    #info-box strong { color: #e0e0e0; }
+
+    #info-close {
+      position: absolute;
+      top: 10px; right: 14px;
+      background: none;
+      border: none;
+      color: #00ced1;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      max-height: 600px;
+      background: #050510;
+      border: 1px solid #1a1a3a;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #canvas-wrap canvas { width: 100% !important; height: 100% !important; display: block; }
+
+    #hud-overlay {
+      position: absolute;
+      top: 8px; left: 10px;
+      font-size: 9px;
+      color: #00ced1;
+      pointer-events: none;
+    }
+
+    #hud {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .hud-card {
+      background: #0d0d1a;
+      border: 1px solid #1a1a3a;
+      border-radius: 4px;
+      padding: 8px 12px;
+    }
+
+    .hud-card .label { font-size: 0.7rem; color: #666; text-transform: uppercase; }
+    .hud-card .value { font-size: 0.95rem; color: #00ced1; margin-top: 2px; }
+
+    #drawn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      min-height: 56px;
+    }
+
+    .ball-chip {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 0.9rem;
+      border: 2px solid #fff;
+      color: #111 !important;
+      position: relative;
+    }
+
+    .ball-chip.red-ball {
+      border-color: gold;
+      color: #fff !important;
+      background: #ef4444 !important;
+    }
+
+    .ball-chip .pb-label {
+      position: absolute;
+      bottom: -16px;
+      font-size: 0.6rem;
+      color: #ef4444;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<h1>⚡ CHAOS BALL DRAW SIMULATOR</h1>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <span>Loading Python runtime…</span>
+</div>
+
+<div id="info-modal">
+  <div id="info-box">
+    <button id="info-close">&times;</button>
+    <h2>⚡ HOW IT WORKS</h2>
+    <p>This simulator uses a 69-white-ball / 26-red-ball draw format as a math and physics experiment. To play:</p>
+    <ul>
+      <li>Select <strong>5 white balls</strong> numbered <strong>1–69</strong></li>
+      <li>Select <strong>1 red ball</strong> numbered <strong>1–26</strong></li>
+    </ul>
+    <p>Match all 5 white balls <em>and</em> the red ball to win the jackpot. White ball order does not matter.</p>
+    <br/>
+    <p><strong style="color:#00ced1;">About this simulation:</strong> 69 balls tumble inside a chaotic drum driven by deterministic turbulence. The first 5 balls to exit the chute become the white ball results. The drum then resets with only balls 1–26 for the red ball draw.</p>
+    <br/>
+    <p style="font-size:0.72rem;color:#555;">⚠️ This simulation does not predict or replicate actual lottery outcomes, and is not affiliated with or endorsed by any lottery organization. For entertainment purposes only.</p>
+  </div>
+</div>
+
+<div id="app">
+  <div id="controls">
+    <label for="seed-input">Entropy Seed:</label>
+    <input id="seed-input" type="text" placeholder="leave blank for auto" />
+    <button id="btn-start">▶ Start</button>
+    <button id="btn-pause" disabled>⏸ Pause</button>
+    <button id="btn-reset" disabled>↻ Reset</button>
+    <button id="btn-info">? How to Play</button>
+  </div>
+
+  <div id="canvas-wrap">
+    <div id="hud-overlay" id="hud-overlay-text"></div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-card"><div class="label">Seed</div><div class="value" id="hud-seed">—</div></div>
+    <div class="hud-card"><div class="label">Sim Time</div><div class="value" id="hud-time">—</div></div>
+    <div class="hud-card"><div class="label">Balls Active</div><div class="value" id="hud-active">—</div></div>
+    <div class="hud-card"><div class="label">Phase</div><div class="value" id="hud-phase">—</div></div>
+    <div class="hud-card"><div class="label">Status</div><div class="value" id="hud-status">Ready</div></div>
+  </div>
+
+  <div style="font-size:0.75rem;color:#555;margin-top:4px;">DRAWN BALLS</div>
+  <div id="drawn-row"></div>
+
+  <div style="margin-top:16px;padding:10px 16px;border:1px solid #1a1a3a;border-radius:4px;font-size:0.7rem;color:#555;text-align:center;max-width:600px;line-height:1.6;">
+    ⚠️ <strong style="color:#444;">DISCLAIMER:</strong> This simulation is intended for educational, entertainment, and physics exploration purposes only. It demonstrates chaos theory and deterministic turbulence — it does <em>not</em> predict, influence, or replicate actual lottery outcomes, and is <em>not</em> affiliated with or endorsed by any lottery organization. Please play responsibly.
+  </div>
+
+  <div style="margin-top:12px;text-align:center;">
+    <a href="https://www.paypal.com/ncp/payment/HKH74KV48N6P4" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#003087;color:#fff;font-family:'Courier New',monospace;font-size:0.8rem;padding:8px 20px;border-radius:4px;text-decoration:none;border:1px solid #0070e0;transition:background 0.15s;" onmouseover="this.style.background='#0070e0'" onmouseout="this.style.background='#003087'">
+      <img src="https://www.paypalobjects.com/webstatic/icon/pp258.png" alt="PayPal" style="height:16px;width:16px;" />
+      Support the Project
+    </a>
+    <div style="font-size:0.65rem;color:#444;margin-top:6px;text-align:center;">Enjoying the sim? A tip keeps it running. Totally optional. 🙏</div>
+  </div>
+
+  <div style="margin-top:20px;padding-top:12px;border-top:1px solid #1a1a3a;font-size:0.7rem;color:#444;text-align:center;width:100%;max-width:900px;">
+    Created by <a href="https://majestikmagik.dev" target="_blank" rel="noopener noreferrer" style="color:#00ced1;text-decoration:none;">Majestik Magik, Inc.</a>
+  </div>
+</div>
+
+<!-- Three.js scene setup -->
+<script>
+(function () {
+  const DRUM_R = 18.0;
+  const SCALE  = 1.0;
+
+  const wrap = document.getElementById("canvas-wrap");
+
+  // Renderer
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.shadowMap.enabled = true;
+  wrap.appendChild(renderer.domElement);
+
+  // Scene
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050510);
+
+  // Camera
+  const aspect = wrap.clientWidth / wrap.clientHeight;
+  const camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
+  camera.position.set(0, 0, 60);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0x334466, 1.2);
+  scene.add(ambient);
+
+  const pointLight = new THREE.PointLight(0xffffff, 2.5, 120);
+  pointLight.position.set(10, 20, 30);
+  pointLight.castShadow = true;
+  scene.add(pointLight);
+
+  const fillLight = new THREE.PointLight(0x00ced1, 1.0, 100);
+  fillLight.position.set(-20, -10, 20);
+  scene.add(fillLight);
+
+  // Drum — glass sphere
+  const drumGeo  = new THREE.SphereGeometry(DRUM_R * SCALE, 64, 64);
+  const drumMat  = new THREE.MeshPhongMaterial({
+    color: 0x88ccff,
+    transparent: true,
+    opacity: 0.08,
+    side: THREE.BackSide,
+    shininess: 200,
+    specular: 0xffffff,
+  });
+  const drumMesh = new THREE.Mesh(drumGeo, drumMat);
+  scene.add(drumMesh);
+
+  // Drum wireframe ring
+  const wireGeo  = new THREE.SphereGeometry(DRUM_R * SCALE, 32, 32);
+  const wireMat  = new THREE.MeshBasicMaterial({
+    color: 0x00ced1,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.08,
+  });
+  const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+  scene.add(wireMesh);
+
+  // Exit chute marker (ring at top of drum)
+  const chuteGeo = new THREE.TorusGeometry(1.2, 0.15, 8, 32);
+  const chuteMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+  const chuteMesh = new THREE.Mesh(chuteGeo, chuteMat);
+  chuteMesh.position.set(0, -(DRUM_R * SCALE - 1.0), 0);
+  scene.add(chuteMesh);
+
+  // Chute tube — curves from drum bottom down to tray
+  const CHUTE_START = new THREE.Vector3(0, -(DRUM_R - 1.0), 0);
+  const CHUTE_END   = new THREE.Vector3(32, -22, 0);
+  const CHUTE_CTRL1 = new THREE.Vector3(8,  -(DRUM_R + 4), 0);
+  const CHUTE_CTRL2 = new THREE.Vector3(28, -18, 0);
+  const chuteCurve  = new THREE.CubicBezierCurve3(CHUTE_START, CHUTE_CTRL1, CHUTE_CTRL2, CHUTE_END);
+
+  const chuteTubeGeo = new THREE.TubeGeometry(chuteCurve, 40, 0.55, 8, false);
+  const chuteTubeMat = new THREE.MeshPhongMaterial({
+    color: 0xffd700,
+    transparent: true,
+    opacity: 0.22,
+    shininess: 180,
+    specular: 0xffffff,
+    side: THREE.DoubleSide,
+  });
+  scene.add(new THREE.Mesh(chuteTubeGeo, chuteTubeMat));
+
+  // Tray platform at chute end
+  const trayGeo = new THREE.CylinderGeometry(2.2, 2.2, 0.25, 32);
+  const trayMat = new THREE.MeshPhongMaterial({ color: 0xffd700, shininess: 120 });
+  const trayMesh = new THREE.Mesh(trayGeo, trayMat);
+  trayMesh.position.copy(CHUTE_END);
+  trayMesh.rotation.x = Math.PI / 2;
+  scene.add(trayMesh);
+
+  // Active chute animations
+  const chuteAnimations = [];
+
+  window.launchChuteAnimation = function(bid, onDone) {
+    const mesh = ballMeshes[bid - 1].clone();
+    mesh.visible = true;
+    scene.add(mesh);
+    chuteAnimations.push({ mesh, t: 0, onDone });
+  };
+
+  // Ball number texture helper
+  function makeNumberTexture(num, hexColor) {
+    const size = 128;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const cx = c.getContext("2d");
+
+    // Base color
+    cx.fillStyle = hexColor;
+    cx.beginPath();
+    cx.arc(size/2, size/2, size/2 - 2, 0, Math.PI * 2);
+    cx.fill();
+
+    // Shine highlight
+    const grad = cx.createRadialGradient(size*0.35, size*0.3, 2, size/2, size/2, size/2);
+    grad.addColorStop(0, "rgba(255,255,255,0.55)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.0)");
+    cx.fillStyle = grad;
+    cx.beginPath();
+    cx.arc(size/2, size/2, size/2 - 2, 0, Math.PI * 2);
+    cx.fill();
+
+    // Number
+    cx.fillStyle = (hexColor === "#FFFFFF" || hexColor === "#FACC15") ? "#111" : "#fff";
+    cx.font = `bold ${size * 0.38}px Courier New`;
+    cx.textAlign = "center";
+    cx.textBaseline = "middle";
+    cx.fillText(String(num), size/2, size/2 + 2);
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const BALL_COLORS = [
+    [Array.from({length:  9}, (_, i) => i +  1), "#FFFFFF"],
+    [Array.from({length: 10}, (_, i) => i + 10), "#3B82F6"],
+    [Array.from({length: 10}, (_, i) => i + 20), "#EF4444"],
+    [Array.from({length: 10}, (_, i) => i + 30), "#A855F7"],
+    [Array.from({length: 10}, (_, i) => i + 40), "#22C55E"],
+    [Array.from({length: 10}, (_, i) => i + 50), "#F97316"],
+    [Array.from({length:  9}, (_, i) => i + 60), "#FACC15"],
+  ];
+
+  function ballColor(bid) {
+    for (const [arr, col] of BALL_COLORS) {
+      if (arr.includes(bid)) return col;
+    }
+    return "#FFFFFF";
+  }
+
+  // Create 69 ball meshes
+  const BALL_R = 0.8 * SCALE;
+  const ballMeshes = [];
+  for (let i = 0; i < 69; i++) {
+    const bid   = i + 1;
+    const color = ballColor(bid);
+    const tex   = makeNumberTexture(bid, color);
+    const geo   = new THREE.SphereGeometry(BALL_R, 32, 32);
+    const mat   = new THREE.MeshPhongMaterial({
+      map: tex,
+      shininess: 120,
+      specular: new THREE.Color(0x888888),
+    });
+    const mesh  = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.visible = false;
+    scene.add(mesh);
+    ballMeshes.push(mesh);
+  }
+
+  // OrbitControls
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 20;
+  controls.maxDistance = 120;
+
+  // Auto-orbit state removed
+
+  // Physics origin offset (sim uses center 50,20 — map to Three.js 0,0)
+  const SIM_CX = 50.0;
+  const SIM_CY = 20.0;
+
+  // Exposed update function called from Python each frame
+  window.threeRender = function(posArr, activeArr, ballIds, drawnSet, simTime, isPaused, frameNum, seed) {
+    const n = ballIds.length;
+    for (let i = 0; i < n; i++) {
+      const bid = ballIds[i];
+      const mesh = ballMeshes[bid - 1];
+      if (!activeArr[i] || drawnSet.has(bid)) {
+        mesh.visible = false;
+        continue;
+      }
+      mesh.visible = true;
+      mesh.position.set(
+        (posArr[i * 2]     - SIM_CX) * SCALE,
+        (posArr[i * 2 + 1] - SIM_CY) * SCALE,
+        0
+      );
+    }
+
+    // Rotate drum
+    // Drum does not rotate during simulation
+
+    controls.update();
+
+    // Resize if needed
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (renderer.domElement.width !== w * window.devicePixelRatio) {
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    // Tick chute animations
+    const ANIM_DUR = 1.2;
+    const dt_anim  = 1 / 60;
+    for (let i = chuteAnimations.length - 1; i >= 0; i--) {
+      const a = chuteAnimations[i];
+      a.t = Math.min(a.t + dt_anim / ANIM_DUR, 1.0);
+      const ease = a.t < 0.5 ? 4*a.t*a.t*a.t : 1 - Math.pow(-2*a.t+2,3)/2;
+      const pt = chuteCurve.getPoint(ease);
+      a.mesh.position.copy(pt);
+      a.mesh.rotation.y += 0.18;
+      if (a.t >= 1.0) {
+        scene.remove(a.mesh);
+        chuteAnimations.splice(i, 1);
+        if (a.onDone) a.onDone();
+      }
+    }
+
+    renderer.render(scene, camera);
+
+    // HUD overlay text
+    const overlay = document.getElementById("hud-overlay");
+    if (overlay) {
+      overlay.innerText = `Frame: ${frameNum}  |  Seed: ${seed}  |  ${isPaused ? "PAUSED" : "RUNNING"}`;
+    }
+  };
+
+  window.threeReset = function() {
+    ballMeshes.forEach(m => m.visible = false);
+    orbitAngle = 0;
+    renderer.render(scene, camera);
+  };
+
+  window.addEventListener("resize", () => {
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  });
+})();
+</script>
+
+<script type="py" src="./chaos_sim.py" config='{"packages":["numpy"]}'></script>
+
+<script type="py">
+import asyncio
+from js import document, window
+from pyodide.ffi import create_proxy
+
+# ── DOM refs ──────────────────────────────────────────────────────────────────
+loading  = document.getElementById("loading")
+app      = document.getElementById("app")
+
+btn_start = document.getElementById("btn-start")
+btn_pause = document.getElementById("btn-pause")
+btn_reset = document.getElementById("btn-reset")
+btn_info  = document.getElementById("btn-info")
+seed_inp  = document.getElementById("seed-input")
+
+info_modal = document.getElementById("info-modal")
+info_close = document.getElementById("info-close")
+
+hud_seed   = document.getElementById("hud-seed")
+hud_time   = document.getElementById("hud-time")
+hud_active = document.getElementById("hud-active")
+hud_phase  = document.getElementById("hud-phase")
+hud_status = document.getElementById("hud-status")
+drawn_row  = document.getElementById("drawn-row")
+
+# ── Simulation state ──────────────────────────────────────────────────────────
+engine   = None
+draw_mgr = None
+paused   = False
+running  = False
+frame    = 0
+
+# ── Renderer bridge ───────────────────────────────────────────────────────────
+def render():
+    pos_flat = engine.positions.flatten().tolist()
+    active_list = engine.active.tolist()
+    ball_ids = engine.ball_ids.tolist()
+    drawn_set_js = set(draw_mgr.drawn_balls) if draw_mgr else set()
+
+    from pyodide.ffi import to_js
+    import js
+    js_drawn = to_js(drawn_set_js)
+
+    window.threeRender(
+        to_js(pos_flat),
+        to_js(active_list),
+        to_js(ball_ids),
+        js_drawn,
+        engine.time,
+        paused,
+        frame,
+        engine.seed,
+    )
+
+
+def update_hud():
+    hud_time.innerText   = f"{engine.time:.2f}s"
+    hud_active.innerText = f"{int(engine.active.sum())} / {NUM_BALLS}"
+    phase_label = {"white": "WHITE", "red_ball": "RED BALL", "done": "DONE"}.get(draw_mgr.phase, draw_mgr.phase.upper())
+    hud_phase.innerText  = phase_label
+
+
+# tracks which bids have finished the chute animation
+_landed = []
+
+def _add_chip(bid):
+    _landed.append(bid)
+    pb = draw_mgr.drawn_balls[NUM_WHITE_BALLS] if len(draw_mgr.drawn_balls) > NUM_WHITE_BALLS else None
+    white_landed = sorted(b for b in _landed if b != pb)[:NUM_WHITE_BALLS]
+    pb_landed    = [b for b in _landed if b == pb]
+    drawn_row.innerHTML = ""
+    for b in white_landed + pb_landed:
+        is_pb = b == pb
+        chip = document.createElement("div")
+        chip.className = "ball-chip" + (" red-ball" if is_pb else "")
+        chip.style.background = "#EF4444" if is_pb else "#FFFFFF"
+        chip.innerText = str(b)
+        chip.style.opacity = "0"
+        chip.style.transform = "scale(0.4) translateY(20px)"
+        chip.style.transition = "opacity 0.35s ease, transform 0.35s ease"
+        if is_pb:
+            lbl = document.createElement("span")
+            lbl.className = "pb-label"
+            lbl.innerText = "PB"
+            chip.appendChild(lbl)
+        drawn_row.appendChild(chip)
+    for chip in drawn_row.children:
+        _ = chip.offsetWidth
+        chip.style.opacity = "1"
+        chip.style.transform = "scale(1) translateY(0)"
+
+
+def _launch_chute(bid):
+    from pyodide.ffi import create_proxy
+    def on_done():
+        _add_chip(bid)
+    window.launchChuteAnimation(bid, create_proxy(on_done))
+
+
+def update_drawn_row():
+    drawn_row.innerHTML = ""
+    _landed.clear()
+    white_sorted = sorted(draw_mgr.drawn_balls[:NUM_WHITE_BALLS])
+    pb = draw_mgr.drawn_balls[NUM_WHITE_BALLS:]
+    for bid in white_sorted + pb:
+        _add_chip(bid)
+
+
+# ── Animation loop ────────────────────────────────────────────────────────────
+async def animation_loop():
+    global frame, running
+    frame_dur = 1.0 / TARGET_FPS
+
+    while running:
+        if not paused:
+            for _ in range(SUBSTEPS):
+                engine.step(DT)
+
+            if not draw_mgr.is_complete:
+                newly = draw_mgr.try_draw(engine)
+                if newly is not None:
+                    _launch_chute(newly)
+
+            frame += 1
+            render()
+            update_hud()
+
+            if draw_mgr.is_complete and (engine.time - draw_mgr.last_draw_time) > 3.0:
+                hud_status.innerText = "DRAW COMPLETE ✓"
+                hud_status.style.color = "#a855f7"
+                running = False
+                break
+
+        await asyncio.sleep(frame_dur)
+
+
+# ── Button handlers ───────────────────────────────────────────────────────────
+def on_start(evt):
+    global engine, draw_mgr, paused, running, frame
+
+    raw = seed_inp.value.strip()
+    if raw == "":
+        seed = generate_seed(None)
+    else:
+        try:
+            seed = int(raw)
+        except ValueError:
+            hud_status.innerText = "Invalid seed!"
+            hud_status.style.color = "red"
+            return
+
+    engine   = PhysicsEngine(seed)
+    draw_mgr = DrawManager()
+    paused   = False
+    running  = True
+    frame    = 0
+
+    seed_inp.disabled  = True
+    btn_start.disabled = True
+    btn_pause.disabled = False
+    btn_reset.disabled = False
+
+    hud_seed.innerText   = str(seed)
+    hud_status.innerText = "Running"
+    hud_status.style.color = "lime"
+    drawn_row.innerHTML  = ""
+
+    asyncio.ensure_future(animation_loop())
+
+
+def on_pause(evt):
+    global paused
+    if engine is None:
+        return
+    paused = not paused
+    btn_pause.innerText = "▶ Resume" if paused else "⏸ Pause"
+    hud_status.innerText = "Paused" if paused else "Running"
+    hud_status.style.color = "yellow" if paused else "lime"
+    if not paused:
+        asyncio.ensure_future(animation_loop())
+
+
+def on_reset(evt):
+    global engine, draw_mgr, paused, running, frame
+    running  = False
+    paused   = False
+    engine   = None
+    draw_mgr = None
+    frame    = 0
+    _landed.clear()
+
+    seed_inp.disabled  = False
+    btn_start.disabled = False
+    btn_pause.disabled = True
+    btn_reset.disabled = True
+    btn_pause.innerText = "⏸ Pause"
+
+    for el in [hud_seed, hud_time, hud_active, hud_phase]:
+        el.innerText = "—"
+    hud_status.innerText = "Ready"
+    hud_status.style.color = "lime"
+    drawn_row.innerHTML = ""
+
+    window.threeReset()
+
+
+btn_start.addEventListener("click", create_proxy(on_start))
+btn_pause.addEventListener("click", create_proxy(on_pause))
+btn_reset.addEventListener("click", create_proxy(on_reset))
+btn_info.addEventListener("click",  create_proxy(lambda e: info_modal.classList.add("open")))
+info_close.addEventListener("click", create_proxy(lambda e: info_modal.classList.remove("open")))
+info_modal.addEventListener("click", create_proxy(lambda e: info_modal.classList.remove("open") if e.target == info_modal else None))
+
+# ── Show app once runtime is ready ────────────────────────────────────────────
+loading.style.display = "none"
+app.style.display     = "flex"
+</script>
+
+</body>
+</html>
