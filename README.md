@@ -1,5 +1,8 @@
 # ⚡ Chaos Ball Draw Simulator
 
+<img width="946" height="801" alt="image" src="https://github.com/user-attachments/assets/0a28b272-a817-4766-bc39-ea69c51600e6" />
+
+
 A 3D physics simulation of 69 balls in a rotating drum, driven by deterministic
 turbulence and elastic collisions. Uses a 69-white-ball / 26-red-ball draw format
 as a math and physics experiment. Runs entirely in the browser via
