@@ -22,7 +22,7 @@ as a math and physics experiment. Runs entirely in the browser via
 ### Local (Python HTTP server)
 
 ```bash
-cd powerball-sim
+cd chaos-ball-sim
 python3 -m http.server 8080
 # open http://localhost:8080
 ```
@@ -45,7 +45,7 @@ into the seed field before clicking Start.
 ## Project structure
 
 ```
-powerball-sim/
+chaos-ball-sim/
 ├── index.html          # PyScript page + canvas renderer
 ├── chaos_sim.py        # Physics engine (TurbulenceField, PhysicsEngine, DrawManager)
 ├── .gitignore
