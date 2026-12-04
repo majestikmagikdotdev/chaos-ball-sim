@@ -1,6 +1,6 @@
 # ⚡ Chaos Ball Draw Simulator
 
-A 2D physics simulation of 69 balls in a rotating drum, driven by deterministic
+A 3D physics simulation of 69 balls in a rotating drum, driven by deterministic
 turbulence and elastic collisions. Uses a 69-white-ball / 26-red-ball draw format
 as a math and physics experiment. Runs entirely in the browser via
 [PyScript](https://pyscript.net) — no server required.
@@ -12,8 +12,8 @@ as a math and physics experiment. Runs entirely in the browser via
   - Rotating gravity vector
   - Elastic ball-ball and ball-wall collisions
   - Two-phase draw sequence (5 white balls 1–69, then 1 red ball 1–26)
-- **Renderer** (`index.html`) — PyScript loads the physics module directly in
-  the browser and draws each frame to an HTML `<canvas>` via JS interop
+- **Renderer** (`index.html`) — Three.js 3D scene with PyScript physics bridge;
+  balls rendered as textured 3D spheres inside a glass drum with a chute animation
 - **No RNG during simulation** — all chaos is deterministic; entropy is seeded
   once at startup from `time.time_ns()`
 
